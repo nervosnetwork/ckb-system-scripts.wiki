@@ -31,9 +31,9 @@ The default locks P2SH and multisig assume for each input group there exists a w
 
 For example:
 
-For inputs `[g1, g2, g1]`, we need 2 witnesses `[witness1, witness2]`.
-For inputs `[g1, g2, g1, g3]`, we need 4 witnesses includes an empty bytes to align witness3 for g3 `[witness1, witness2,  (empty bytes) ,witness3]`.
-For inputs `[g1, g2, g2, g1]`, we need witnesses `[witness1, witness2]`.
+* For inputs `[g1, g2, g1]`, we need 2 witnesses `[witness1, witness2]`.
+* For inputs `[g1, g2, g1, g3]`, we need 4 witnesses includes an empty bytes to align witness3 for g3 `[witness1, witness2, (empty bytes), witness3]`.
+* For inputs `[g1, g2, g2, g1]`, we need witnesses `[witness1, witness2]`.
 
 This helper function group inputs and return the indexes by the input group.
 
