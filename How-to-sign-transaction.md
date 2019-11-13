@@ -101,4 +101,82 @@ def sign_tx(pk, tx):
 
 ## Multisig
 
-WIP
+We need the following arguments to sign a tx:
+
+    * pks, secp256k1 private keys
+    * witnesses, contains signatures of the tx.
+    * multisig script, a simple script describes the multisig constraint.
+
+We already know how to sign the P2PH tx, multisig is quite the same, we just need to provide signatures in witnesses to unlock the input. Actually, since each input group is isolated, we can use both multisig and P2PH in a tx.
+
+Before sign a multisig tx, we need to know some basic concepts:
+
+**Multisig script** - The multisig script hash is the 20 bytes blake160 hash of multisig script. The multisig script should be assembled in the following format:
+
+```
+S | R | M | N | blake160(Pubkey1) | blake160(Pubkey2) | ...
+```
+
+Where S/R/M/N are four single byte unsigned integers, ranging from 0 to 255, and blake160(Pubkey1) it the first 160bit blake2b hash of SECP256K1 compressed public keys. S is format version, currently fixed to 0. M/N means the user must provide M of N signatures to unlock the cell. And R means the provided signatures at least match the first R items of the Pubkey list.
+
+For example, Alice, Bob, and Cipher collectively control a multisig locked cell. They define the unlock rule like "any two of us can unlock the cell, but Cipher must approve". The corresponding multisig script is:
+
+`0 | 1 | 2 | 3 | Pk_Cipher_h | Pk_Alice_h | Pk_Bob_h`
+
+When sign a tx, we need to reveal the multisig script by putting it in witness:
+
+`multisig_script | Signature1 | Signature2 | ...`
+
+**Since** - A timelock constraint, normally it should be empty which means we can unlock multisig lock anytime. see [since RFC](https://github.com/nervosnetwork/rfcs/blob/master/rfcs/0017-tx-valid-since/0017-tx-valid-since.md) for details.
+
+> NOTICE!!! Your coin may be locked forever due to lock script and type script requirements conflict!!!
+> the since constraint support three timelock types: `timestamp / epoch / block number`, but the current DAO contract requires the timelock type of since to be `epoch`.
+> This means a lock script require `timestamp` or `block number` timelock type can not be used with DAO contract, otherwise your coin will be locked forever.
+> You should beware when you use a type script on cell output.
+
+``` python
+# Pseudo code to sign a tx of multisig
+def sign_tx(pks, tx, multisig_script):
+    input_groups = compute_input_groups(tx.inputs)
+    # signing by groups.
+    for indexes in input_groups:
+        group_index = indexes[0]
+        # extract m from multisig script
+        m = multisig_script[2]
+        # reserve for m signatures
+        dummy_lock = multisig_script + [0] * 65 * m
+        witness = tx.witnesses[group_index]
+        witness_args = witness.deserialize()
+        witness_args.lock = dummy_lock
+        hasher = new_blake2b()
+        # hash the tx hash
+        hasher.update(tx.hash())
+        # hash the first witness
+        witness_len_bytes = len(serialize(witness_args)).to_le()
+        assert(len(witness_len_bytes), 8)
+        # hash the length of witness
+        hasher.update(witness_len_bytes)
+        hasher.update(serialize(witness_args))
+        # hash the other witnesses in the group
+        for i in indexes[1:]:
+            witness = tx.witnesses[i]
+            witness_len_bytes = len(witness).to_le()
+            assert(len(witness_len_bytes), 8)
+            hasher.update(witness_len_bytes)
+            hasher.update(witness)
+        # hash witnesses which do not in any input group
+        for witness in tx.witnesses[len(tx.inputs):]
+            witness_len_bytes = len(witness).to_le()
+            assert(len(witness_len_bytes), 8)
+            hasher.update(witness_len_bytes)
+            hasher.update(witness)
+        sig_hash = hasher.finalize()
+        # sign tx
+        for (i, pk) in enumerate(pks):
+            signature = pk.sign(sig_hash)
+            # put the signature back to the first witness
+            sig_offset = len(multisig_script) + i * 65
+            witness_args.lock[sig_offset:sig_offset + 65] = signature
+        tx.witnesses[group_index] = serialize(witness_args)
+
+```
