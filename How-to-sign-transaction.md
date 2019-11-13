@@ -132,6 +132,7 @@ When sign a tx, we need to reveal the multisig script by putting it in witness:
 > NOTICE!!! Your coin may be locked forever due to lock script and type script requirements conflict!!!
 > the since constraint support three timelock types: `timestamp / epoch / block number`, but the current DAO contract requires the timelock type of since to be `epoch`.
 > This means a lock script require `timestamp` or `block number` timelock type can not be used with DAO contract, otherwise your coin will be locked forever.
+>
 > You should beware when you use a type script on cell output.
 
 ``` python
