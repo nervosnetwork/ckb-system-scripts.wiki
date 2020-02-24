@@ -4,7 +4,7 @@ Currently, CKB has two lock scripts in the genesis block, The address code hash 
 
 This document demonstrates how to sign P2PH transactions.
 
-Before continuing, make sure you already understand the [transaction structure](https://github.com/nervosnetwork/rfcs/blob/transaction-structure/rfcs/0022-transaction-structure/0022-transaction-structure.md). (The details in this RFC maybe outdated, but still worth to read,  you can check the newest transaction structure from the [schema](https://github.com/nervosnetwork/ckb/blob/develop/util/types/schemas/blockchain.mol#L64))
+Before continuing, make sure you already understand the [transaction structure](https://github.com/nervosnetwork/rfcs/blob/master/rfcs/0022-transaction-structure/0022-transaction-structure.md). (The details in this RFC maybe outdated, but still worth to read,  you can check the newest transaction structure from the [schema](https://github.com/nervosnetwork/ckb/blob/develop/util/types/schemas/blockchain.mol#L64))
 
 ## P2PH
 
