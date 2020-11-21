@@ -2,11 +2,11 @@
 
 Currently, CKB has two lock scripts in the genesis block, The address code hash index `0x00` is for pay to pubkey hash and `0x01` is for pay to multisig, see [RFC](https://github.com/nervosnetwork/rfcs/blob/master/rfcs/0021-ckb-address-format/0021-ckb-address-format.md#short-payload-format) to learn details.
 
-This document demonstrates how to sign P2PH transactions.
+This document demonstrates how to sign P2PKH transactions.
 
 Before continuing, make sure you already understand the [transaction structure](https://github.com/nervosnetwork/rfcs/blob/master/rfcs/0022-transaction-structure/0022-transaction-structure.md). (The details in this RFC maybe outdated, but still worth to read,  you can check the newest transaction structure from the [schema](https://github.com/nervosnetwork/ckb/blob/develop/util/types/schemas/blockchain.mol#L64))
 
-## P2PH
+## P2PKH
 
 We need the following arguments to sign a tx:
 
@@ -48,16 +48,16 @@ def compute_input_groups(inputs):
 
 ```
 
-**Witness** - Tx's witnesses field is originally designed to put signatures. P2PH lock script will try to read signatures from witnesses.
+**Witness** - Tx's witnesses field is originally designed to put signatures. P2PKH lock script will try to read signatures from witnesses.
 
 **WitnessArgs** - In CKB the concept of `witnesses` is extended to allow a user to put any one-time data, these data are only required for the current tx verification.
 
 The flexible of CKB contract also brings a problem, tx's lock and type contract maybe require different data on the same witness, neither scripts can get satisfied at the same time, the tx may be locked forever.
 
-To dismiss the potential conflict,  CKB provides a structure [WitnessArgs](https://github.com/nervosnetwork/ckb/blob/develop/util/types/schemas/blockchain.mol#L104), lock script and type script read data from different fields of `WitnessArgs`, the default `P2PH` and the `multisig` scripts require user use `WitnessArgs` on the first witness of each group.
+To dismiss the potential conflict,  CKB provides a structure [WitnessArgs](https://github.com/nervosnetwork/ckb/blob/develop/util/types/schemas/blockchain.mol#L104), lock script and type script read data from different fields of `WitnessArgs`, the default `P2PKH` and the `multisig` scripts require user use `WitnessArgs` on the first witness of each group.
 
 ``` python
-# Pseudo code to sign a tx of P2PH
+# Pseudo code to sign a tx of P2PKH
 def sign_tx(pk, tx):
     input_groups = compute_input_groups(tx.inputs)
     # signing by groups.
@@ -107,7 +107,7 @@ We need the following arguments to sign a tx:
     * witnesses, contains signatures of the tx.
     * multisig script, a simple script describes the multisig constraint.
 
-We already know how to sign the P2PH tx, multisig is quite the same, we just need to provide signatures in witnesses to unlock the input. Actually, since each input group is isolated, we can use both multisig and P2PH in a tx.
+We already know how to sign the P2PKH tx, multisig is quite the same, we just need to provide signatures in witnesses to unlock the input. Actually, since each input group is isolated, we can use both multisig and P2PKH in a tx.
 
 Before sign a multisig tx, we need to know some basic concepts:
 
